@@ -1,34 +1,48 @@
-import { writeStdout } from "@/utils/otherApi";
 import { CliMatches } from "@tauri-apps/plugin-cli";
+import { writeStdout } from "@/utils/otherApi";
+import { cliHelpText } from "./cli/help";
+import { importMarkdown } from "./cli/commands/import/importMarkdown";
+import { importMermaid } from "./cli/commands/import/importMermaid";
+import { exportSvg } from "./cli/commands/export/exportSvg";
 
 export async function runCli(matches: CliMatches) {
   if (matches.args.help?.occurrences > 0) {
     writeStdout(cliHelpText);
     return;
   }
-  if (matches.args.output?.occurrences > 0) {
-    const outputPath = matches.args.output?.value as string;
-    const outputFormat = outputPath.endsWith(".svg") || outputPath === "-" ? "svg" : "";
-    if (outputFormat === "svg") {
-      // const result = StageExportSvg.dumpStageToSVGString();
-      // if (outputPath === "-") {
-      //   writeStdout(result);
-      // } else {
-      //   await writeTextFile(outputPath, result);
-      // }
-    } else {
-      throw new Error("Invalid output format. Only SVG format is supported.");
+
+  if (matches.subcommand) {
+    const sub = matches.subcommand;
+
+    if (sub.name === "import") {
+      await handleImport(sub.matches);
+      return;
     }
   }
+
+  if (matches.args.output?.occurrences > 0) {
+    await exportSvg(matches);
+    return;
+  }
+
+  writeStdout(cliHelpText);
 }
-const cliHelpText = `
-    ____               _           __  ______                 __
-   / __ \\_________    (_)__  _____/ \\/ ____/________ _____  / /_
-  / /_/ / ___/ __ \\  / / _ \\/ ___/ __\\/ __/ ___/ __ \\/ __ \\/ __ \\
- / ____/ /  / /_/ / / /  __/ /__/ /_/ \\/_/ / /  / /_/ / /_/ / / / /
-/_/   /_/   \\____/_/ /\\___/\\___/\\__\\/____/_/   \\__,_/ .___/_/ /_/
-                /___/                              /_/
 
-https://project-graph.top/zh/features/cli
+async function handleImport(matches: CliMatches) {
+  if (!matches.subcommand) {
+    throw new Error("Missing import subcommand. Available: markdown, mermaid");
+  }
 
-`;
+  const sub = matches.subcommand;
+
+  switch (sub.name) {
+    case "markdown":
+      await importMarkdown(sub.matches);
+      break;
+    case "mermaid":
+      await importMermaid(sub.matches);
+      break;
+    default:
+      throw new Error(`Unknown import subcommand: ${sub.name}. Available: markdown, mermaid`);
+  }
+}

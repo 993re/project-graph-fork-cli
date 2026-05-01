@@ -39,7 +39,9 @@ const el = document.getElementById("root")!;
 
 (async () => {
   const matches = !isWeb && isDesktop ? await getMatches() : null;
-  const isCliMode = isDesktop && matches?.args.output?.occurrences === 1;
+  const isImportCliMode = isDesktop && matches?.subcommand?.name === "import";
+  const isExportCliMode = isDesktop && (matches?.args.output?.occurrences ?? 0) > 0;
+  const isCliMode = isImportCliMode || isExportCliMode;
   await Promise.all([
     RecentFileManager.init(),
     StartFilesManager.init(),
@@ -53,7 +55,7 @@ const el = document.getElementById("root")!;
   await Promise.all([loadLanguageFiles(), loadSyncModules()]);
   await renderApp(isCliMode);
   await loadStartFile();
-  if (isCliMode) {
+  if (isCliMode && matches) {
     try {
       await runCli(matches);
       exit();
