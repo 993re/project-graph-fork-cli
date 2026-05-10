@@ -7,14 +7,16 @@ import { Edge } from "@/core/stage/stageObject/association/Edge";
 import { MultiTargetUndirectedEdge } from "@/core/stage/stageObject/association/MutiTargetUndirectedEdge";
 import { ConnectPoint } from "@/core/stage/stageObject/entity/ConnectPoint";
 import { ImageNode } from "@/core/stage/stageObject/entity/ImageNode";
+import { LatexNode } from "@/core/stage/stageObject/entity/LatexNode";
 import { PenStroke } from "@/core/stage/stageObject/entity/PenStroke";
 import { Section } from "@/core/stage/stageObject/entity/Section";
 import { SvgNode } from "@/core/stage/stageObject/entity/SvgNode";
 import { TextNode } from "@/core/stage/stageObject/entity/TextNode";
 import { UrlNode } from "@/core/stage/stageObject/entity/UrlNode";
 import { Color, ProgressNumber } from "@graphif/data-structures";
-import { ReferenceBlockNode } from "../../stageObject/entity/ReferenceBlockNode";
 import { ConnectableEntity } from "../../stageObject/abstract/ConnectableEntity";
+import { ExtensionEntity } from "../../stageObject/entity/ExtensionEntity";
+import { ReferenceBlockNode } from "../../stageObject/entity/ReferenceBlockNode";
 
 type DeleteHandler<T extends StageObject> = (object: T) => void;
 type Constructor<T> = { new (...args: any[]): T };
@@ -38,7 +40,9 @@ export class DeleteManager {
     this.registerHandler(UrlNode, this.deleteUrlNode.bind(this));
     this.registerHandler(PenStroke, this.deletePenStroke.bind(this));
     this.registerHandler(SvgNode, this.deleteSvgNode.bind(this));
+    this.registerHandler(LatexNode, this.deleteLatexNode.bind(this));
     this.registerHandler(ReferenceBlockNode, this.deleteReferenceBlockNode.bind(this));
+    this.registerHandler(ExtensionEntity, this.deleteExtensionEntity.bind(this));
     this.registerHandler(MultiTargetUndirectedEdge, this.deleteMultiTargetUndirectedEdge.bind(this));
   }
 
@@ -65,11 +69,25 @@ export class DeleteManager {
     }
   }
 
+  private deleteLatexNode(entity: LatexNode) {
+    if (this.project.stageManager.getEntities().includes(entity)) {
+      this.project.stageManager.delete(entity);
+      // 删除所有相关的边
+      this.deleteEntityAfterClearAssociation(entity);
+    }
+  }
+
   private deleteReferenceBlockNode(entity: ReferenceBlockNode) {
     if (this.project.stageManager.getEntities().includes(entity)) {
       this.project.stageManager.delete(entity);
       // 删除所有相关的边
       this.deleteEntityAfterClearAssociation(entity);
+    }
+  }
+
+  private deleteExtensionEntity(entity: ExtensionEntity) {
+    if (this.project.stageManager.getEntities().includes(entity)) {
+      this.project.stageManager.delete(entity);
     }
   }
 

@@ -1,33 +1,36 @@
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Project } from "@/core/Project";
 import { RecentFileManager } from "@/core/service/dataFileService/RecentFileManager";
+import { DragFileIntoStageEngine } from "@/core/service/dataManageService/dragFileIntoStageEngine/dragFileIntoStageEngine";
+import { SoundService } from "@/core/service/feedbackService/SoundService";
+import { onOpenFile } from "@/core/service/GlobalMenu";
 import { SubWindow } from "@/core/service/SubWindow";
+import { activeTabAtom } from "@/state";
 import { cn } from "@/utils/cn";
 import { PathString } from "@/utils/pathString";
+import { readPrgThumbnail } from "@/utils/readPrgThumbnail";
 import { Vector } from "@graphif/data-structures";
 import { Rectangle } from "@graphif/shapes";
+import { invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
+import { useAtom } from "jotai";
 import {
   DoorClosed,
   DoorOpen,
+  Eye,
+  EyeOff,
+  FileImage,
+  HardDriveDownload,
   Import,
+  Link,
   LoaderPinwheel,
   Trash2,
   X,
-  Link,
-  HardDriveDownload,
-  Eye,
-  EyeOff,
 } from "lucide-react";
 import React, { ChangeEventHandler, useEffect } from "react";
-import { Dialog } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { onOpenFile } from "@/core/service/GlobalMenu";
-import { open } from "@tauri-apps/plugin-dialog";
-import { invoke } from "@tauri-apps/api/core";
 import { URI } from "vscode-uri";
-import { SoundService } from "@/core/service/feedbackService/SoundService";
-import { useAtom } from "jotai";
-import { activeProjectAtom } from "@/state";
-import { DragFileIntoStageEngine } from "@/core/service/dataManageService/dragFileIntoStageEngine/dragFileIntoStageEngine";
 
 /**
  * 文件名隐私保护加密函数（强制使用凯撒移位）
@@ -74,12 +77,56 @@ type FolderNode = {
   subFolders: Record<string, FolderNode>;
 };
 
+// 缩略图缓存（会话级别，fsPath → objectURL）
+const thumbnailCache = new Map<string, string>();
+
+function FileThumbnail({ fsPath }: { fsPath: string }) {
+  const [thumbnailUrl, setThumbnailUrl] = React.useState<string | null>(null);
+  const [loaded, setLoaded] = React.useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const cached = thumbnailCache.get(fsPath);
+    if (cached) {
+      setThumbnailUrl(cached);
+      setLoaded(true);
+      return;
+    }
+
+    readPrgThumbnail(fsPath)
+      .then((blob) => {
+        if (cancelled || !blob) return;
+        const url = URL.createObjectURL(blob);
+        thumbnailCache.set(fsPath, url);
+        if (!cancelled) {
+          setThumbnailUrl(url);
+          setLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoaded(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fsPath]);
+
+  if (!loaded || !thumbnailUrl) {
+    return <FileImage className="text-muted-foreground/40 h-10 w-10" />;
+  }
+
+  return <img src={thumbnailUrl} alt="" className="h-12 w-12 rounded object-cover" />;
+}
+
 /**
  * 最近文件面板按钮
  * @returns
  */
 export default function RecentFilesWindow({ winId = "" }: { winId?: string }) {
-  const [activeProject] = useAtom(activeProjectAtom);
+  const [tab] = useAtom(activeTabAtom);
+  const project = tab instanceof Project ? tab : undefined;
   /**
    * 数据中有多少就是多少
    */
@@ -214,18 +261,18 @@ export default function RecentFilesWindow({ winId = "" }: { winId?: string }) {
   };
 
   const addCurrentFileToCurrentProject = (fileAbsolutePath: string, isAbsolute: boolean) => {
-    if (!activeProject) {
+    if (!project) {
       toast.error("当前没有激活的项目，无法添加传送门");
       return;
     }
     if (isAbsolute) {
-      DragFileIntoStageEngine.handleDropFileAbsolutePath(activeProject, [fileAbsolutePath]);
+      DragFileIntoStageEngine.handleDropFileAbsolutePath(project, [fileAbsolutePath]);
     } else {
-      if (activeProject.isDraft) {
+      if (project.isDraft) {
         toast.error("草稿是未保存文件，没有路径，不能用相对路径导入");
         return;
       }
-      DragFileIntoStageEngine.handleDropFileRelativePath(activeProject, [fileAbsolutePath]);
+      DragFileIntoStageEngine.handleDropFileRelativePath(project, [fileAbsolutePath]);
     }
   };
 
@@ -328,6 +375,7 @@ export default function RecentFilesWindow({ winId = "" }: { winId?: string }) {
                   SoundService.play.mouseClickButton();
                 }}
               >
+                <FileThumbnail fsPath={file.uri.fsPath} />
                 {isPrivacyMode
                   ? encryptFileName(
                       PathString.getShortedFileName(PathString.absolute2file(decodeURI(file.uri.toString())), 12),
@@ -577,6 +625,7 @@ export default function RecentFilesWindow({ winId = "" }: { winId?: string }) {
                 SoundService.play.mouseClickButton();
               }}
             >
+              <FileThumbnail fsPath={file.uri.fsPath} />
               {isLocalPrivacyMode
                 ? encryptFileName(
                     PathString.getShortedFileName(PathString.absolute2file(decodeURI(file.uri.toString())), 15),

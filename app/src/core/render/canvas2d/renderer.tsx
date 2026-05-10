@@ -155,12 +155,7 @@ export class Renderer {
 
   // 是否超出了视野之外
   isOverView(viewRectangle: Rectangle, entity: StageObject): boolean {
-    if (!Settings.limitCameraInCycleSpace) {
-      // 如果没有开循环空间，就要看看是否超出了视野
-      return !viewRectangle.isCollideWith(entity.collisionBox.getRectangle());
-    }
-    // 如果开了循环空间，就永远不算超出视野
-    return false;
+    return !viewRectangle.isCollideWith(entity.collisionBox.getRectangle());
   }
 
   // 渲染中心准星
@@ -444,7 +439,7 @@ export class Renderer {
               );
             }
           }
-          let hintText = "再按一次 “生长自由节点键（默认是反引号键）” 完成并退出新节点创建,IKJL键移动生长位置";
+          let hintText = "松开反引号键完成创建，IJKL 键移动生长位置";
           if (isHaveEntity) {
             hintText = "连接！";
           }
@@ -777,46 +772,6 @@ export class Renderer {
       );
       const textSize = getTextSize(key, fontSize);
       x += textSize.x + margin;
-    }
-    if (
-      !Settings.allowMoveCameraByWSAD &&
-      (this.project.controller.pressingKeySet.has("w") ||
-        this.project.controller.pressingKeySet.has("s") ||
-        this.project.controller.pressingKeySet.has("a") ||
-        this.project.controller.pressingKeySet.has("d"))
-    ) {
-      this.project.textRenderer.renderText(
-        "      方向键移动视野被禁止，可通过快捷键或设置界面松开“手刹”",
-        new Vector(margin, this.h - 60),
-        15,
-        this.project.stageStyleManager.currentStyle.effects.flash,
-      );
-
-      this.project.svgRenderer.renderSvgFromLeftTop(
-        `<svg
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="${this.project.stageStyleManager.currentStyle.effects.warningShadow.toString()}"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <path d="M 12 12.5 C12 8.5 12 12 12 9" />
-  <path d="M 12 15 C12 15 12 15 12 15" />
-  <path d="M 12 18 C15.5 18 18 15.5 18 12" />
-  <path d="M 12 6 C8.5 6 6 8.5 6 12" />
-  <path d="M 18 12 C18 8.5 15.5 6 12 6" />
-  <path d="M 19 18 C21 16 21.5 8.5 19 6" />
-  <path d="M 4.5 18 C2.5 16 2.5 8.5 4.5 6" />
-  <path d="M 6 12 C6 15.5 8.5 18 12 18" />
-</svg>`,
-        new Vector(margin, this.h - 60),
-        24,
-        24,
-      );
     }
   }
 

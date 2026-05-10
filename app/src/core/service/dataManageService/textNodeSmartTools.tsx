@@ -17,7 +17,7 @@ import { averageColors, Color, Vector } from "@graphif/data-structures";
 import { Rectangle } from "@graphif/shapes";
 import { toast } from "sonner";
 import { v4 } from "uuid";
-import { Renderer } from "@/core/render/canvas2d/renderer";
+import AIWindow, { setAIWindowInitialText } from "@/sub/AIWindow";
 
 export namespace TextNodeSmartTools {
   /**
@@ -45,7 +45,7 @@ export namespace TextNodeSmartTools {
         node.sizeAdjust = "manual";
         const charWidth = Settings.textNodeManualDefaultCharWidth;
         // FONT_SIZE = 32（一个中文字符的宽度），NODE_PADDING = 14（节点内边距）
-        const pixelWidth = charWidth * Renderer.FONT_SIZE + Renderer.NODE_PADDING * 2;
+        const pixelWidth = charWidth * node.getFontSize() + node.getPadding() * 2;
         node.resizeWidthTo(pixelWidth);
       } else if (node.sizeAdjust === "manual") {
         node.sizeAdjust = "auto";
@@ -457,47 +457,12 @@ export namespace TextNodeSmartTools {
     }
   }
 
-  const specialColorList = [new Color(59, 114, 60), new Color(61, 10, 11)];
-  const specialCharPrefix = ["✅", "❌"];
-
-  export function okk(project: Project) {
-    const selectedTextNodes = project.stageManager.getSelectedEntities().filter((node) => node instanceof TextNode);
-    for (const node of selectedTextNodes) {
-      if (specialColorList.some((value) => value.equals(node.color))) {
-        node.color = Color.Transparent;
-      } else {
-        node.color = new Color(59, 114, 60);
-      }
-      // 向孪生兄弟同步 color
-      project.syncAssociationManager.syncFrom(node, "color");
-      if (specialCharPrefix.some((value) => node.text.startsWith(value + " "))) {
-        node.rename(node.text.slice(2));
-      } else {
-        node.rename("✅ " + node.text);
-      }
-      project.controllerUtils.finishChangeTextNode(node);
-    }
-    project.stageManager.updateReferences();
+  export function okk() {
+    toast.warning("此功能已迁移到插件，详见插件系统 与 https://github.com/graphif/extension-text-node-todolist");
   }
 
-  export function err(project: Project) {
-    const selectedTextNodes = project.stageManager.getSelectedEntities().filter((node) => node instanceof TextNode);
-    for (const node of selectedTextNodes) {
-      if (specialColorList.some((value) => value.equals(node.color))) {
-        node.color = Color.Transparent;
-      } else {
-        node.color = new Color(61, 10, 11);
-      }
-      // 向孪生兄弟同步 color
-      project.syncAssociationManager.syncFrom(node, "color");
-      if (specialCharPrefix.some((value) => node.text.startsWith(value + " "))) {
-        node.rename(node.text.slice(2));
-      } else {
-        node.rename("❌ " + node.text);
-      }
-      project.controllerUtils.finishChangeTextNode(node);
-    }
-    project.stageManager.updateReferences();
+  export function err() {
+    toast.warning("此功能已迁移到插件，详见插件系统 与 https://github.com/graphif/extension-text-node-todolist");
   }
 
   /**
@@ -576,7 +541,7 @@ export namespace TextNodeSmartTools {
    * 1. 解析 [[文件名]] 或 [[文件名#Section名]]
    * 2. 收集原节点上的所有连线（用于后续迁移）
    * 3. 创建引用块节点
-   * 4. 用 Section 框包裹引用块，以文件名作为框标题
+   * 4. 用 分组框包裹引用块，以文件名作为框标题
    * 5. 将被引用 Section 的文字提取到 details，供搜索使用
    * 6. 迁移原节点的所有连线到新引用块
    * 7. 删除原文本节点
@@ -603,7 +568,7 @@ export namespace TextNodeSmartTools {
     const text = selectedNode.text;
 
     // 解析引用格式：[[文件名]] 或 [[文件名#Section名]]
-    let referenceName = "";
+    let referenceName;
     if (text.trim().startsWith("[[") && text.trim().endsWith("]]")) {
       referenceName = text.trim().slice(2, -2);
     } else {
@@ -639,7 +604,7 @@ export namespace TextNodeSmartTools {
 
     project.stageManager.add(referenceBlock);
 
-    // 步骤3：用 Section 框包裹引用块，以文件名作为标题
+    // 步骤3：用 分组框包裹引用块，以文件名作为标题
     const section = Section.fromEntities(project, [referenceBlock]);
     section.rename(fileName);
     project.stageManager.add(section);
@@ -664,5 +629,39 @@ export namespace TextNodeSmartTools {
     // 步骤6：删除原文本节点
     project.stageManager.delete(selectedNode);
     await project.referenceManager.insertRefDataToSourcePrgFile(fileName, sectionName);
+  }
+
+  export async function generateTreeBySelectedTextNodeTextWithAI(project: Project) {
+    const selectedTextNodes = project.stageManager.getSelectedEntities().filter((it) => it instanceof TextNode);
+    if (selectedTextNodes.length === 0) {
+      toast.error("请先选中文本节点");
+      return;
+    }
+    const texts = selectedTextNodes.map((node) => (node as TextNode).text);
+    const combinedText = texts.join("\n\n");
+    setAIWindowInitialText(combinedText, "请分析以下文本的结构，提取关键概念和关系，生成树形节点图：");
+    AIWindow.open();
+  }
+  export async function generateNetBySelectedTextNodeTextWithAI(project: Project) {
+    const selectedTextNodes = project.stageManager.getSelectedEntities().filter((it) => it instanceof TextNode);
+    if (selectedTextNodes.length === 0) {
+      toast.error("请先选中文本节点");
+      return;
+    }
+    const texts = selectedTextNodes.map((node) => (node as TextNode).text);
+    const combinedText = texts.join("\n\n");
+    setAIWindowInitialText(combinedText, "请分析以下文本中的因果关系、条件关系、时间顺序等逻辑关系，生成网状关系图：");
+    AIWindow.open();
+  }
+  export async function generateSummaryBySelectedTextNodeTextWithAI(project: Project) {
+    const selectedTextNodes = project.stageManager.getSelectedEntities().filter((it) => it instanceof TextNode);
+    if (selectedTextNodes.length === 0) {
+      toast.error("请先选中文本节点");
+      return;
+    }
+    const texts = selectedTextNodes.map((node) => (node as TextNode).text);
+    const combinedText = texts.join("\n\n");
+    setAIWindowInitialText(combinedText, "请总结以下文本的核心内容：");
+    AIWindow.open();
   }
 }

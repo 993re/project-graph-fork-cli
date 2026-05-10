@@ -216,8 +216,8 @@ settings:
       background: 背景
       node: 節點樣式
       edge: 連線樣式
-      section: “框”的樣式
-      entityDetails: 實體詳情
+      section: 分组框的樣式
+      entityDetails: 實體詳细讯息
       debug: 偵錯
       miniWindow: 迷你視窗
       experimental: 實驗性功能
@@ -277,6 +277,11 @@ settings:
       straight: 直線
       bezier: 貝茲曲線
       vertical: 垂直折線
+  hideArrowWhenPointingToConnectPoint:
+    title: 連線指向質點時隱藏箭頭
+    description: '開啟後，當連線的目標是質點時，不渲染箭頭，只保留線條本身。
+
+      對直線、貝茲曲線和垂直折線都生效。'
   isRenderCenterPointer:
     title: 顯示中心十字準星
     description: 開啟後，螢幕中心中心會顯示一個十字準星，用於用於指示快捷鍵建立節點的位置
@@ -324,6 +329,12 @@ settings:
   showTreeDirectionHint:
     title: 顯示樹形生長方向提示
     description: 選中文字節點時，在節點四周顯示 tab/W W/S S/A A/D D 等鍵盤樹形生長方向提示。關閉後不再渲染這些提示文字。
+  newNodeScaleByCamera:
+    title: 新建節點時，根據視野自動設置節點大小
+    description: 開啟後，創建文字節點時會根據當前視野縮放級別自動調整節點字體大小，使節點在螢幕上的視覺大小保持恆定。預設關閉。
+  newNodeScaleByCameraOffset:
+    title: 視野自動大小的級別修正偏移
+    description: 配合「根據視野自動設置節點大小」使用。正數使新建節點更大，負數使新建節點更小。
   sectionBitTitleRenderType:
     title: 框的縮略大標題渲染類型
     options:
@@ -344,7 +355,7 @@ settings:
   sectionBackgroundFillMode:
     title: 框的背景顏色填充方式
     description: |
-      控制section框的背景顏色填充方式
+      控制分组框的背景顏色填充方式
       完整填充：填充整個框的背景（默認方式，有透明度化和遮罩順序判斷）
       僅標題條：只填充頂部標題那一小條的部分
     options:
@@ -389,23 +400,6 @@ settings:
   windowCollapsingHeight:
     title: 迷你視窗的高度
     description: 點擊切換至迷你視窗時，視窗的高度，單位為像素
-  limitCameraInCycleSpace:
-    title: 開啟循環空間限制攝影機移動
-    description: '開啟後，攝影機只能在一個矩形區域內移動
-
-      可以防止攝影機移動到很遠的地方迷路
-
-      該矩形區域會形成一個循環空間，類似於無邊貪食蛇遊戲中的地圖
-
-      走到最上面會回到最下面，走到最左邊會回到最右邊
-
-      注意：該功能還在實驗階段'
-  cameraCycleSpaceSizeX:
-    title: 迴圈空間寬度
-    description: 迴圈空間的寬度，單位為像素
-  cameraCycleSpaceSizeY:
-    title: 循環空間高度
-    description: 迴圈空間的高度，單位為畫素
   renderEffect:
     title: 渲染特效
     description: 是否渲染特效，如果卡頓可以關閉
@@ -474,6 +468,24 @@ settings:
       輸入`{{time}}` 會自動替換為目前時間，雙擊建立時可以自動更新時間。
 
       可以組合使用，例如`{{i}}-{{date}}-{{time}}`'
+  autoNamerDetailsTemplate:
+    title: 建立節點時自動填入的詳細資訊
+    description: |
+      建立文字節點時，自動將此內容填入節點的「詳細資訊」文字方塊。
+      留空則不自動填入任何內容。
+      支援與標題相同的範本語法：
+      輸入`{{i}}` 會自動替換為編號（與標題保持一致）。
+      輸入`{{date}}` 會自動替換為目前日期。
+      輸入`{{time}}` 會自動替換為目前時間。
+  autoNamerTreeNodeTemplate:
+    title: Tab鍵樹形生長節點的初始名稱範本
+    description: |
+      在鍵盤模式下按Tab鍵生長新節點時，新節點的初始名稱。
+      輸入`{{i}}` 會自動替換為編號，避免名稱重複。
+      例如`Node_{{i}}` 會自動替換為`Node_0`, `Node_1`, `Node_2`…
+      輸入`{{date}}` 會自動替換為目前日期。
+      輸入`{{time}}` 會自動替換為目前時間。
+      可以組合使用，例如`Node_{{i}}-{{date}}`
   autoSaveWhenClose:
     title: 點擊視窗右上角關閉按鈕時自動儲存專案檔案
     description: '關閉軟體時，如果有未儲存的專案檔案，會彈出提示框詢問是否儲存。
@@ -520,6 +532,9 @@ settings:
   autoBackupCustomPath:
     title: 自訂自動備份路徑
     description: 設定自動備份檔案的儲存路徑，如果為空則使用預設路徑
+  autoBackupCustomPath2:
+    title: 自訂自動備份路徑（第二路徑）
+    description: 第一備份路徑為空或備份失敗時，將嘗試使用第二備份路徑；第二備份路徑也不可用時，將回退到預設路徑
   scaleExponent:
     title: 視角縮放速度
     description: '《目前縮放倍數》會不斷地以一定倍率無限逼近《目標縮放倍數》
@@ -872,7 +887,7 @@ settings:
     description: 按鈕點擊開關按鈕時關閉的聲音檔案路徑
   packEntityToSectionSoundFile:
     title: 打包成框的聲音檔
-    description: 把選中的東西打包到Section框裡時播放的聲音檔路徑
+    description: 把選中的東西打包到分组框裡時播放的聲音檔路徑
   treeGenerateDeepSoundFile:
     title: 樹狀深度生長的聲音檔
     description: 用Tab鍵做樹狀深度生長時播放的聲音檔路徑
@@ -1135,8 +1150,8 @@ keyBindsGroup:
     title: 關於文字節點
     description: 和文字節點相關的一切快捷鍵，分割、合併、建立等
   section:
-    title: Section框
-    description: Section框相關功能
+    title: 分组框
+    description: 分组框相關功能
   leftMouseModeCheckout:
     title: 左鍵模式切換
     description: 關於左鍵模式的切換
@@ -1201,6 +1216,9 @@ keyBinds:
   openFile:
     title: 開啟檔案
     description: 選擇一個曾經儲存的json/prg檔案並開啟
+  openCurrentProjectFileFolder:
+    title: 開啟目前專案檔所在資料夾
+    description: 在系統檔案管理員中開啟目前專案檔所在的資料夾，草稿狀態時不可用
   undo:
     title: 撤销
     description: 撤销上一次操作
@@ -1219,11 +1237,11 @@ keyBinds:
     title: 重置缩放
     description: 將視野縮放重設為標準大小
   folderSection:
-    title: 摺疊或展開Section框
-    description: 按下後選取的 Section 框會切換摺疊或展開狀態
+    title: 摺疊或展開分组框
+    description: 按下後選取的 分组框會切換摺疊或展開狀態
   toggleSectionLock:
-    title: 鎖定/解鎖Section框
-    description: 切換選中Section框的鎖定狀態，鎖定後內部物體不可移動
+    title: 鎖定/解鎖分组框
+    description: 切換選中分组框的鎖定狀態，鎖定後內部物體不可移動
   reverseEdges:
     title: 反转连线的方向
     description: '按下後，選取的連線的方向會變成相反方向
@@ -1239,29 +1257,22 @@ keyBinds:
   setSelectedEdgesToSolid:
     title: 將選中的邊切換為實線
     description: 將當前選中的連線的線型設置為實線
-  reverseSelectedNodeEdge:
-    title: 反轉選取的節點的所有連線的方向
-    description: '按下後，所有框選選中的節點中
-
-      每個節點的所有連線都會反轉方向
-
-      進而實現更快捷的一連多'
   createUndirectedEdgeFromEntities:
     title: 選取的實體之間建立無向連線
     description: 按下後，選取的兩個或多個實體之間會建立一條無向連線
   packEntityToSection:
-    title: 將選取的實體打包到Section框中
-    description: 按下後，選取的實體會自動包裹到新 Section 框中
+    title: 將選取的實體打包到分组框中
+    description: 按下後，選取的實體會自動包裹到新 分组框中
   unpackEntityFromSection:
-    title: Section框拆包，轉換為文字節點
-    description: '按下後，選取的Section框中的實體會被拆解，自身轉換成一個文字節點
+    title: 分组框拆包，轉換為文字節點
+    description: '按下後，選取的分组框中的實體會被拆解，自身轉換成一個文字節點
 
       內部的實體將會掉落在外面'
   textNodeToSection:
-    title: 將選取的文字節點轉換成Section框
-    description: '按下後，選取的文字節點會被轉換成 Section 框
+    title: 將選取的文字節點轉換成分组框
+    description: '按下後，選取的文字節點會被轉換成 分组框
 
-      可以用於 section 框的快速建立'
+      可以用於 分组框的快速建立'
   deleteSelectedStageObjects:
     title: 刪除選取的舞台物件
     description: '按下後，選取的舞台物件會被刪除
@@ -1304,13 +1315,27 @@ keyBinds:
       使用此功能前先確保已選取一個節點、且該節點存在父級節點'
   generateNodeGraph:
     title: 生長自由節點
-    description: '按下後，出現一個虛擬生長位置
-
-      此時，按下“I J K L”鍵自由調整生長位置
-
-      再次按下該鍵，退出自由生長模式
-
-      使用此功能前先確保已選中一個節點'
+    description: |
+      按住此鍵，出現一個虛擬生長位置
+      此時，按住”I J K L”鍵自由調整生長位置
+      鬆開此鍵，完成節點建立
+      使用此功能前先確保已選中一個節點
+  generateNodeGraphMoveUp:
+    title: 自由生長節點——向上移動
+    description: |
+      在自由生長節點模式啟動時（按住反引號鍵），按住此鍵將虛擬目標位置向上移動
+  generateNodeGraphMoveDown:
+    title: 自由生長節點——向下移動
+    description: |
+      在自由生長節點模式啟動時（按住反引號鍵），按住此鍵將虛擬目標位置向下移動
+  generateNodeGraphMoveLeft:
+    title: 自由生長節點——向左移動
+    description: |
+      在自由生長節點模式啟動時（按住反引號鍵），按住此鍵將虛擬目標位置向左移動
+  generateNodeGraphMoveRight:
+    title: 自由生長節點——向右移動
+    description: |
+      在自由生長節點模式啟動時（按住反引號鍵），按住此鍵將虛擬目標位置向右移動
   createConnectPointWhenDragConnecting:
     title: 拖曳連線時，按下此鍵，建立質點中轉
     description: 當拖曳連線時，按下此鍵，建立質點中轉
@@ -1329,11 +1354,6 @@ keyBinds:
     description: '對選取的有向無環圖（DAG）結構進行自動佈局調整
 
       僅當選取節點構成 DAG 結構時可用'
-  gravityLayout:
-    title: 持續按下引力式佈局
-    description: '選取一堆連線的節點群後，持續按下該鍵可以進行引力式佈局。
-
-      注意此鍵若想自訂，只能設定為單個非修飾鍵，否則可能有未知bug。'
   setNodeTreeDirectionLeft:
     title: 設定目前節點的樹狀生長方向為向左
     description: '需要選取節點後按下此快捷鍵
@@ -1375,6 +1395,18 @@ keyBinds:
     description: |
       將螢幕中心十字準心指向的節點加入到目前選取中
       如果該節點已被選取，則取消選取
+  generateTreeBySelectedTextNodeTextWithAI:
+    title: AI：生成樹狀結構
+    description: |
+      將選取的文字節點內容填入 AI 面板，並預置提示詞用於生成樹狀節點圖
+  generateNetBySelectedTextNodeTextWithAI:
+    title: AI：生成網狀關係圖
+    description: |
+      將選取的文字節點內容填入 AI 面板，並預置提示詞用於生成網狀關係圖
+  generateSummaryBySelectedTextNodeTextWithAI:
+    title: AI：生成摘要
+    description: |
+      將選取的文字節點內容填入 AI 面板，並預置提示詞用於總結核心內容
   createTextNodeFromCameraLocation:
     title: 在視野中心位置建立文字節點
     description: '按下後，在目前視野中心的位置建立一個文字節點
@@ -1423,28 +1455,28 @@ keyBinds:
     description: 按下後，附加選取右側節點
   moveUpSelectedEntities:
     title: 向上移動所有選取的實體
-    description: 按下後，所有選取的實體會向上移動一個固定距離
+    description: 持續按住時，所有選取的實體會持續向上加速移動，放開後緩動停止
   moveDownSelectedEntities:
     title: 向下移動所有選取的實體
-    description: 按下後，所有選取的實體會向下移動一個固定距離
+    description: 持續按住時，所有選取的實體會持續向下加速移動，放開後緩動停止
   moveLeftSelectedEntities:
     title: 向左移動所有選取的實體
-    description: 按下後，所有選取的實體會向左移動一個固定距離
+    description: 持續按住時，所有選取的實體會持續向左加速移動，放開後緩動停止
   moveRightSelectedEntities:
     title: 向右移動所有選取的實體
-    description: 按下後，所有選取的實體會向右移動一個固定距離
+    description: 持續按住時，所有選取的實體會持續向右加速移動，放開後緩動停止
   jumpMoveUpSelectedEntities:
     title: 跳躍向上移動所有選取的實體
-    description: 按下後，所有選取的實體會跳躍向上移動一個固定距離，能夠跳入或者跳出Section框
+    description: 按下後，所有選取的實體會跳躍向上移動一個固定距離，能夠跳入或者跳出分组框
   jumpMoveDownSelectedEntities:
     title: 跳躍向下移動所有選取的實體
-    description: 按下後，所有選取的實體會跳躍向下移動一個固定距離，能夠跳入或者跳出Section框
+    description: 按下後，所有選取的實體會跳躍向下移動一個固定距離，能夠跳入或者跳出分组框
   jumpMoveLeftSelectedEntities:
     title: 跳躍向左移動所有選取的實體
-    description: 按下後，所有選取的實體會跳躍向左移動一個固定距離，能夠跳入或者跳出 Section 框
+    description: 按下後，所有選取的實體會跳躍向左移動一個固定距離，能夠跳入或者跳出 分组框
   jumpMoveRightSelectedEntities:
     title: 跳躍向右移動所有選取的實體
-    description: 按下後，所有選取的實體會跳躍向右移動一個固定距離，能夠跳入或者跳出Section框
+    description: 按下後，所有選取的實體會跳躍向右移動一個固定距離，能夠跳入或者跳出分组框
   CameraScaleZoomIn:
     title: 視野放大
     description: 按下後，視野放大
@@ -1547,6 +1579,25 @@ keyBinds:
   expandSelectEntityReversedKeepLastSelected:
     title: 反向擴散選擇節點（保留目前節點的選擇狀態）
     description: 按下後，實體的選取狀態會轉移到父節點上，同時保留目前節點的選取狀態
+  CameraMoveUp:
+    title: 向上移動視野
+    description: 按下後，視野向上移動
+  CameraMoveDown:
+    title: 向下移動視野
+    description: 按下後，視野向下移動
+  CameraMoveLeft:
+    title: 向左移動視野
+    description: 按下後，視野向左移動
+  CameraMoveRight:
+    title: 向右移動視野
+    description: 按下後，視野向右移動
+  continuousShortcut:
+    title: 持續型快捷鍵
+  continuousShortcutTooltip:
+    title: 持續型快捷鍵說明
+    description: 需要持續按下，然後一小段時間鬆開才感覺到效果的快捷鍵。並且不像序列型快捷鍵那樣長度可以是一個按鍵序列。
+  resetToDefault:
+    title: 重置為默認
   checkoutLeftMouseToSelectAndMove:
     title: 設定左鍵為“選取/移動”模式
     description: 也就是滑鼠左鍵切換為正常模式

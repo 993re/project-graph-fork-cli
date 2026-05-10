@@ -170,6 +170,11 @@ settings:
       straight: Straight Line
       bezier: Bezier Curve
       vertical: Vertical Zigzag Line
+  hideArrowWhenPointingToConnectPoint:
+    title: Hide Arrow When Pointing to Connect Point
+    description: |
+      When enabled, arrows are not rendered if an edge points to a connect point.
+      Applies to straight lines, bezier curves, and vertical polyline edges.
   isRenderCenterPointer:
     title: Show Center Crosshair
     description: |
@@ -251,22 +256,6 @@ settings:
     title: Entity Details Width Limit
     description: |
       Limits the maximum width of entity details. Excess content will be wrapped to the next line.
-  limitCameraInCycleSpace:
-    title: Enable Camera Movement Limit in Cycle Space
-    description: |
-      When enabled, the camera can only move within a rectangular area.
-      This prevents the camera from moving too far and getting lost.
-      The rectangular area forms a cycle space, similar to the map in the game "Snake," 
-      where moving to the top will bring you to the bottom, and moving to the left will bring you to the right.
-      Note: This feature is still in the experimental stage.
-  cameraCycleSpaceSizeX:
-    title: Cycle Space Width
-    description: |
-      The width of the cycle space, measured in pixels.
-  cameraCycleSpaceSizeY:
-    title: Cycle Space Height
-    description: |
-      The height of the cycle space, measured in pixels.
   renderEffect:
     title: Render Effects
     description: Whether to render effects. If experiencing lag, this can be 
@@ -323,6 +312,24 @@ settings:
       Input `{{date}}` to automatically replace with the current date, which will update automatically when creating by double-clicking.
       Input `{{time}}` to automatically replace with the current time, which will update automatically when creating by double-clicking.
       These can be combined, such as `{{i}}-{{date}}-{{time}}`.
+  autoNamerDetailsTemplate:
+    title: Auto-Fill Details Content for New Nodes
+    description: |
+      When creating a text node, this content will be automatically filled into the node's "Details" field.
+      Leave empty to not fill in any content automatically.
+      Supports the same template syntax as the title:
+      Input `{{i}}` to automatically replace with a number (synchronized with the title).
+      Input `{{date}}` to automatically replace with the current date.
+      Input `{{time}}` to automatically replace with the current time.
+  autoNamerTreeNodeTemplate:
+    title: Initial Name Template for Tab-Key Tree Growth
+    description: |
+      The initial name for new nodes created by pressing Tab in keyboard mode.
+      Input `{{i}}` to automatically replace with a number to avoid duplicate names.
+      For example, `Node_{{i}}` will be replaced with `Node_0`, `Node_1`, `Node_2`...
+      Input `{{date}}` to automatically replace with the current date.
+      Input `{{time}}` to automatically replace with the current time.
+      These can be combined, such as `Node_{{i}}-{{date}}`.
   autoSaveWhenClose:
     title: Auto-Save When Closing
     description: |
@@ -815,6 +822,9 @@ settings:
   autoBackupCustomPath:
     title: Custom Auto Backup Path
     description: "Set the save path for auto backup files, use default path if empty."
+  autoBackupCustomPath2:
+    title: Custom Auto Backup Path (Second)
+    description: "If the first backup path is empty or the backup fails, it will try the second path; if that also fails, it falls back to the default path."
   showTextNodeBorder:
     title: Show Text Node Border
     description: "Controls whether to show the text node border or not.\n"
@@ -823,6 +833,14 @@ settings:
     description: |
       When a text node is selected, display keyboard hints (tab/W W/S S/A A/D D) around the node indicating tree growth directions.
       When disabled, these hint labels will not be rendered.
+  newNodeScaleByCamera:
+    title: New Node Scales with Camera
+    description: |
+      When enabled, newly created text nodes will automatically adjust their font size
+      based on the current camera zoom level, keeping the visual size constant on screen. Disabled by default.
+  newNodeScaleByCameraOffset:
+    title: Camera Auto-Size Level Offset
+    description: Used together with "New Node Scales with Camera". Positive values make new nodes larger; negative values make them smaller.
   autoLayoutWhenTreeGenerate:
     title: Automatically update layout when growing nodes
     description: "After it is turned on, the layout will be automatically updated
@@ -877,6 +895,11 @@ settings:
     description: |
       When enabled, matching keyboard shortcut hints will be displayed when pressing modifier keys (Ctrl/Alt/Shift/Win on Windows or ⌘/⌥/⇧/⌃ on Mac).
       Hold the modifier key to view the first page of shortcuts, release and press again to page through more.
+  showEditModeHint:
+    title: Text Node Edit Mode Hints
+    description: |
+      When entering text node edit mode, displays "Editing" at the top of the node and line break / exit shortcut hints at the bottom.
+      When disabled, these hint labels will not be rendered.
 renderer:
   rectangleSelect:
     intersect: Intersection Select
@@ -1241,11 +1264,6 @@ keyBinds:
   setSelectedEdgesToSolid:
     title: Set Selected Edges to Solid
     description: Set the line type of selected edges to solid
-  reverseSelectedNodeEdge:
-    title: Reverse All Connections of Selected Node
-    description: |
-      When pressed, all connections of each node in the selected group will be reversed.
-      This allows for faster one-to-many connections.
   packEntityToSection:
     title: Pack Selected Entities into Section Box
     description: |
@@ -1336,6 +1354,18 @@ keyBinds:
     description: |
       Press Shift+Q to add the node pointed by the screen center crosshair to current selection
       If the node is already selected, deselect it
+  generateTreeBySelectedTextNodeTextWithAI:
+    title: "AI: Generate Tree from Selected Text"
+    description: |
+      Fill the AI panel with selected text nodes and a preset prompt to generate a tree-structured node graph.
+  generateNetBySelectedTextNodeTextWithAI:
+    title: "AI: Generate Network from Selected Text"
+    description: |
+      Fill the AI panel with selected text nodes and a preset prompt to generate a network relationship graph.
+  generateSummaryBySelectedTextNodeTextWithAI:
+    title: "AI: Summarize Selected Text"
+    description: |
+      Fill the AI panel with selected text nodes and a preset prompt to summarize the core content.
   createTextNodeFromCameraLocation:
     title: Create Text Node at Camera Center
     description: |
@@ -1360,19 +1390,19 @@ keyBinds:
   moveUpSelectedEntities:
     title: Move Selected Entities Up
     description: |
-      When pressed, all selected entities will move up by a fixed distance.
+      Hold to continuously accelerate all selected entities upward; release to glide to a stop.
   moveDownSelectedEntities:
     title: Move Selected Entities Down
     description: |
-      When pressed, all selected entities will move down by a fixed distance.
+      Hold to continuously accelerate all selected entities downward; release to glide to a stop.
   moveLeftSelectedEntities:
     title: Move Selected Entities Left
     description: |
-      When pressed, all selected entities will move left by a fixed distance.
+      Hold to continuously accelerate all selected entities to the left; release to glide to a stop.
   moveRightSelectedEntities:
     title: Move Selected Entities Right
     description: |
-      When pressed, all selected entities will move right by a fixed distance.
+      Hold to continuously accelerate all selected entities to the right; release to glide to a stop.
   jumpMoveUpSelectedEntities:
     title: Jump Move Selected Entities Up
     description: |
@@ -1490,10 +1520,27 @@ keyBinds:
     title: Decrease Pen Stroke Size
   generateNodeGraph:
     title: Grow Node in Free Mode
-    description: "After pressing, a virtual growth position appears \nPress the \"\
-      I J K L\" key while holding down the key to freely adjust the growth position\
-      \ \nAfter release, growth is complete \nBefore using this feature, ensure that
-      a node has been selected\n"
+    description: |
+      Hold down this key, a virtual growth position appears
+      While holding, press "I J K L" keys to freely adjust the growth position
+      Release this key to complete node creation
+      Before using this feature, ensure that a node has been selected
+  generateNodeGraphMoveUp:
+    title: Free-Grow Node — Move Up
+    description: |
+      While in free-grow mode (holding the backtick key), hold this key to move the virtual target position upward
+  generateNodeGraphMoveDown:
+    title: Free-Grow Node — Move Down
+    description: |
+      While in free-grow mode (holding the backtick key), hold this key to move the virtual target position downward
+  generateNodeGraphMoveLeft:
+    title: Free-Grow Node — Move Left
+    description: |
+      While in free-grow mode (holding the backtick key), hold this key to move the virtual target position to the left
+  generateNodeGraphMoveRight:
+    title: Free-Grow Node — Move Right
+    description: |
+      While in free-grow mode (holding the backtick key), hold this key to move the virtual target position to the right
   createConnectPointWhenDragConnecting:
     title: Create Connect Point When Drag Connecting
     description: "When dragging a connection, a connect point will be created at the
@@ -1512,6 +1559,9 @@ keyBinds:
   openFile:
     title: Open File
     description: "Select a previously saved json/prg file and open it.\n"
+  openCurrentProjectFileFolder:
+    title: Open Current Project File Folder
+    description: "Open the folder containing the current project file in the system file manager.\nNot available when the current file is a draft.\n"
   newDraft:
     title: Create New Draft
     description: "Create a new draft file and switch to this file.\nIf the current
@@ -1692,6 +1742,25 @@ keyBindsGroup:
   camera:
     title: Camera Control
     description: "Used for controlling camera movement and zoom\n"
+  CameraMoveUp:
+    title: Move Camera Up
+    description: When pressed, move the camera upward
+  CameraMoveDown:
+    title: Move Camera Down
+    description: When pressed, move the camera downward
+  CameraMoveLeft:
+    title: Move Camera Left
+    description: When pressed, move the camera to the left
+  CameraMoveRight:
+    title: Move Camera Right
+    description: When pressed, move the camera to the right
+  continuousShortcut:
+    title: Continuous Shortcut
+  continuousShortcutTooltip:
+    title: Continuous Shortcut Description
+    description: A shortcut that needs to be held down continuously, and you'll feel the effect after releasing it after a short period. Unlike sequence shortcuts, it can't be a key sequence.
+  resetToDefault:
+    title: Reset to default
   app:
     title: Application Control
     description: "Some functions used to control the application\n"
