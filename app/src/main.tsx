@@ -55,7 +55,7 @@ const el = document.getElementById("root")!;
   await Promise.all([loadLanguageFiles(), loadSyncModules()]);
   await renderApp(isCliMode);
   await loadStartFile();
-  if (isCliMode && matches) {
+  if (isCliMode) {
     try {
       await runCli(matches);
       exit();

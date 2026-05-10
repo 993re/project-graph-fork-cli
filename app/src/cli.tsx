@@ -1,3 +1,4 @@
+// This file is responsible for handling CLI commands and assign them to the appropriate functions.
 import { CliMatches } from "@tauri-apps/plugin-cli";
 import { writeStdout } from "@/utils/otherApi";
 import { cliHelpText } from "./cli/help";
@@ -24,8 +25,6 @@ export async function runCli(matches: CliMatches) {
     await exportSvg(matches);
     return;
   }
-
-  writeStdout(cliHelpText);
 }
 
 async function handleImport(matches: CliMatches) {
@@ -33,6 +32,7 @@ async function handleImport(matches: CliMatches) {
     throw new Error("Missing import subcommand. Available: markdown, mermaid");
   }
 
+  // recognize which subcommand is selected by user. using switch
   const sub = matches.subcommand;
 
   switch (sub.name) {
