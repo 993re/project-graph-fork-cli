@@ -10,12 +10,14 @@ Project Graph CLI
 https://project-graph.top/zh/features/cli
 
 USAGE:
-  project-graph [OPTIONS]
-  project-graph import <SUBCOMMAND> [OPTIONS]
+  project-graph [SUBCOMMANDS] [OPTIONS]
 
-IMPORT SUBCOMMANDS:
-  markdown     Import a Markdown file into a project
-    USAGE:     project-graph import markdown <SOURCE> [OPTIONS]
+SUBCOMMANDS:
+  import
+    USAGE:     project-graph import <SOURCE> [OPTIONS]
+      Auto-detects format from file extension:
+      .md, .markdown  → Markdown
+      .mmd, .mermaid  → Mermaid
 
     OPTIONS:
       -o, --output <PATH>    Output .prg file path (creates a new project)
@@ -23,26 +25,31 @@ IMPORT SUBCOMMANDS:
       --no-layout            Disable auto tree layout
 
     EXAMPLES:
-      project-graph import markdown notes.md -o output.prg
-      project-graph import markdown notes.md -p existing.prg
+      project-graph import notes.md -o output.prg
+      project-graph import notes.mmd -p existing.prg
 
-  mermaid      Import a Mermaid diagram file into a project
-    USAGE:     project-graph import mermaid <SOURCE> [OPTIONS]
-
-    OPTIONS:
-      -o, --output <PATH>    Output .prg file path (creates a new project)
-      -p, --path <PATH>      Existing .prg file to import into
-
-    EXAMPLE:
-      project-graph import mermaid diagram.mmd -o output.prg
-
-EXPORT (flag-based):
-  USAGE:       project-graph [<PATH>] -o <OUTPUT>
-
-  OPTIONS:
-    -o, --output <PATH>    Output file path (.svg supported)
-    <PATH>                 Input .prg project file
-
+    
+    SUBCOMMANDS: For .txt files or any format where auto-detection is not possible.
+      graph:
+        project-graph import graph <SOURCE> [-p <PROJECT>] [-o <OUTPUT>]
+        Format: A --> B (edges), A -label-> B (labeled edges), A (standalone)
+      tree:
+        project-graph import tree <SOURCE> [-p <PROJECT>] [-o <OUTPUT>] [--indent <N>]
+        Format: Indentation-based tree text (default indent: 2 spaces)
+      tree-from-node:
+        project-graph import tree-from-node <SOURCE> --uuid <UUID> -p <PROJECT> [--indent <N>]
+        Like tree, but attaches children to an existing node specified by UUID.
+  
+EXPORT:
+  USAGE:       project-graph [<PATH>] -o <OUTPUT-PATH>
+    Detects output format from file extension.
+  SUPPORTED FORMATS:
+    .svg       Vector graphics
+    .png       Raster image
+    .mmd       Mermaid diagram
+    .md        Markdown
+    .txt       Plain text
   EXAMPLE:
     project-graph project.prg -o export.svg
+    project-graph project.prg -o export.png
 `;

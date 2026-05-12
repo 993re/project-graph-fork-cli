@@ -99,10 +99,32 @@
       ],
       "subcommands": {
         "import": {
-          "description": "Import data into a project",
+          "description": "Import data (auto-detects format from file extension)",
+          "args": [
+            {
+              "name": "source",
+              "index": 1,
+              "takesValue": true,
+              "required": true
+            },
+            {
+              "name": "path",
+              "short": "p",
+              "takesValue": true
+            },
+            {
+              "name": "output",
+              "short": "o",
+              "takesValue": true
+            },
+            {
+              "name": "no-layout",
+              "takesValue": false
+            }
+          ],
           "subcommands": {
-            "markdown": {
-              "description": "Import a Markdown file into a project",
+            "graph": {
+              "description": "Import as graph (A --> B format)",
               "args": [
                 {
                   "name": "source",
@@ -119,15 +141,11 @@
                   "name": "output",
                   "short": "o",
                   "takesValue": true
-                },
-                {
-                  "name": "no-layout",
-                  "takesValue": false
                 }
               ]
             },
-            "mermaid": {
-              "description": "Import a Mermaid diagram file into a project",
+            "tree": {
+              "description": "Import as tree from indented text",
               "args": [
                 {
                   "name": "source",
@@ -143,6 +161,40 @@
                 {
                   "name": "output",
                   "short": "o",
+                  "takesValue": true
+                },
+                {
+                  "name": "indent",
+                  "takesValue": true
+                }
+              ]
+            },
+            "tree-from-node": {
+              "description": "Import as tree from a specific node",
+              "args": [
+                {
+                  "name": "source",
+                  "index": 1,
+                  "takesValue": true,
+                  "required": true
+                },
+                {
+                  "name": "uuid",
+                  "takesValue": true,
+                  "required": true
+                },
+                {
+                  "name": "path",
+                  "short": "p",
+                  "takesValue": true
+                },
+                {
+                  "name": "output",
+                  "short": "o",
+                  "takesValue": true
+                },
+                {
+                  "name": "indent",
                   "takesValue": true
                 }
               ]

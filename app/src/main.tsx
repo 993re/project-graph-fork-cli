@@ -41,9 +41,7 @@ const el = document.getElementById("root")!;
 
 (async () => {
   const matches = !isWeb && isDesktop ? await getMatches() : null;
-  const isImportCliMode = isDesktop && matches?.subcommand?.name === "import";
-  const isExportCliMode = isDesktop && (matches?.args.output?.occurrences ?? 0) > 0;
-  const isCliMode = isImportCliMode || isExportCliMode;
+  const isCliMode = isDesktop && !!matches && (!!matches.subcommand || (matches.args.output?.occurrences ?? 0) > 0);
   await Promise.all([
     RecentFileManager.init(),
     StartFilesManager.init(),
@@ -99,6 +97,7 @@ async function loadLanguageFiles() {
 async function renderApp(cli: boolean = false) {
   const root = createRoot(el);
   if (cli) {
+    // headless mode
     await getCurrentWindow().hide();
     await getCurrentWindow().setSkipTaskbar(true);
     root.render(<></>);
