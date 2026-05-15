@@ -362,7 +362,7 @@ export default function ContextMenuPage() {
                 onToggleVisible={() => updateItemProperty(currentPath, { visible: !item.visible })}
               >
                 {item.type === "group" || item.type === "sub" ? (
-                  <div className="border-primary/20 bg-muted/20 ml-6 mt-1.5 rounded-md border-l-2 pb-1 pl-3">
+                  <div className="border-primary/20 bg-muted/20 mt-1.5 ml-6 rounded-md border-l-2 pb-1 pl-3">
                     {renderMenuItems(item.children || [], currentPath)}
                     {(!item.children || item.children.length === 0) && (
                       <div className="border-muted-foreground/30 text-muted-foreground mt-1 rounded border border-dashed py-2 text-center text-[10px] italic">
@@ -405,7 +405,7 @@ export default function ContextMenuPage() {
               功能池
             </h3>
             <div className="relative mt-2">
-              <Search className="text-muted-foreground absolute left-2.5 top-2.5 size-4" />
+              <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
               <Input
                 placeholder="搜索功能..."
                 className="pl-9 text-sm"

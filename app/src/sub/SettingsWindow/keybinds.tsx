@@ -254,7 +254,7 @@ export default function KeyBindsPage() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <RotateCw
-                  className="text-panel-details-text h-4 w-4 cursor-pointer opacity-0 transition-all hover:rotate-180 group-hover/field:opacity-100"
+                  className="text-panel-details-text h-4 w-4 cursor-pointer opacity-0 transition-all group-hover/field:opacity-100 hover:rotate-180"
                   onClick={() => {
                     if (keyBind) {
                       let defaultValue = keyBind.defaultKey;
@@ -762,6 +762,21 @@ export const shortcutKeysGroups: ShortcutKeysGroup[] = [
       "createConnectPointWhenDragConnecting",
       "setSelectedEdgesToDashed",
       "setSelectedEdgesToSolid",
+      "setSelectedEdgeToRight",
+      "setSelectedEdgeToLeft",
+      "setSelectedEdgeToUp",
+      "setSelectedEdgeToDown",
+      "setSelectedEdgeToCenter",
+      "setSelectedEdgeSourceConnectLocationUp",
+      "setSelectedEdgeSourceConnectLocationDown",
+      "setSelectedEdgeSourceConnectLocationLeft",
+      "setSelectedEdgeSourceConnectLocationRight",
+      "setSelectedEdgeSourceConnectLocationCenter",
+      "setSelectedEdgeTargetConnectLocationRight",
+      "setSelectedEdgeTargetConnectLocationLeft",
+      "setSelectedEdgeTargetConnectLocationUp",
+      "setSelectedEdgeTargetConnectLocationDown",
+      "setSelectedEdgeTargetConnectLocationCenter",
     ],
   },
   {

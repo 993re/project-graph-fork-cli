@@ -1,6 +1,7 @@
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarMenu,
@@ -9,8 +10,10 @@ import {
 } from "@/components/ui/sidebar";
 import { Extension } from "@/core/extension/Extension";
 import { ExtensionManager } from "@/core/extension/ExtensionManager";
-import { Blocks } from "lucide-react";
+import { open } from "@tauri-apps/plugin-shell";
+import { Blocks, RefreshCcw, Store } from "lucide-react";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 export default function ExtensionsTab() {
   const [extensions, setExtensions] = useState<Extension[]>([]);
@@ -61,10 +64,6 @@ export default function ExtensionsTab() {
                         <SidebarMenuButton onClick={() => setSelectedId(id)} isActive={selectedId === id}>
                           {ext.iconBlobUrl ? (
                             <img src={ext.iconBlobUrl} className="size-4 shrink-0 object-contain" alt="" />
-                          ) : ext.iconSvgText ? (
-                            <span className="size-4 shrink-0" dangerouslySetInnerHTML={{ __html: ext.iconSvgText }} />
-                          ) : ext.iconDataUrl ? (
-                            <img src={ext.iconDataUrl} className="size-4 shrink-0 object-contain" alt="" />
                           ) : (
                             <Blocks />
                           )}
@@ -79,6 +78,28 @@ export default function ExtensionsTab() {
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() =>
+                  toast.promise(ExtensionManager.reload, {
+                    loading: "正在加载扩展…",
+                  })
+                }
+              >
+                <RefreshCcw />
+                重载扩展
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton onClick={() => open(`${import.meta.env.LR_API_BASE_URL}/ext/marketplace`)}>
+                <Store />
+                扩展市场
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
       </Sidebar>
       <div className="bg-background/50 flex-1 overflow-auto">
         {selectedExtension && ContentComponent ? (

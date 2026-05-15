@@ -7,13 +7,14 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { Sparkles, Volume2, Menu as MenuIcon } from "lucide-react";
+import { Menu as MenuIcon, SlidersHorizontal, Sparkles, Volume2 } from "lucide-react";
 import { Fragment, useState } from "react";
-import EffectsPage from "./effects";
-import SoundEffectsPage from "./sounds";
 import ContextMenuPage from "./context-menu";
+import EffectsPage from "./effects";
+import QuickSettingsTab from "./quick-settings";
+import SoundEffectsPage from "./sounds";
 
-export default function AppearanceTab() {
+export default function CustomizationTab() {
   const [currentCategory, setCurrentCategory] = useState("effects");
 
   // @ts-expect-error fuck ts
@@ -62,5 +63,10 @@ const categories = {
     name: "右键菜单",
     icon: MenuIcon,
     component: ContextMenuPage,
+  },
+  quickSettings: {
+    name: "快捷设置",
+    icon: SlidersHorizontal,
+    component: QuickSettingsTab,
   },
 };

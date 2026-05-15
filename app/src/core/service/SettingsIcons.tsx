@@ -12,6 +12,7 @@ import {
   Crosshair,
   Database,
   Delete,
+  FileImage,
   FileStack,
   Folder,
   Fullscreen,
@@ -168,6 +169,7 @@ export const settingsIcons = {
   useNativeTitleBar: AppWindowMac,
   isClassroomMode: Presentation,
   showQuickSettingsToolbar: PanelRightOpen,
+  showRecentFilesThumbnails: FileImage,
   windowBackgroundAlpha: PictureInPicture2,
   windowBackgroundOpacityAfterOpenClickThrough: PictureInPicture2,
   windowBackgroundOpacityAfterCloseClickThrough: PictureInPicture2,
@@ -216,4 +218,5 @@ export const settingsIcons = {
   enableAutoEdgeWidth: Minus,
   showKeyBindHint: Lightbulb,
   showEditModeHint: MessageSquareText,
+  colorPanelMouseEnterPreview: Mouse,
 };

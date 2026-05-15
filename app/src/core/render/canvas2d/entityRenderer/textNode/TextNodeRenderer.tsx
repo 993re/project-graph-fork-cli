@@ -59,7 +59,16 @@ export class TextNodeRenderer {
       this.renderTextNodeTextLayer(node);
     }
 
-    if (node.isSelected) {
+    if (node.isEditing) {
+      // 在外面增加一个虚线框
+      this.project.collisionBoxRenderer.render(
+        node.collisionBox,
+        this.project.stageStyleManager.currentStyle.CollideBoxSelected,
+        true,
+      );
+    }
+
+    if (node.isSelected && !node.isEditing) {
       // 在外面增加一个框
       this.project.collisionBoxRenderer.render(
         node.collisionBox,
@@ -95,21 +104,6 @@ export class TextNodeRenderer {
 
       // 渲染孪生同步关系的星形虚线（以选中节点为中心，连向所有孪生兄弟的中心）
       SyncAssociationRenderer.renderSyncLines(this.project, node);
-    }
-    if (node.isAiGenerating) {
-      const borderColor = this.project.stageStyleManager.currentStyle.CollideBoxSelected.clone();
-      borderColor.a = Random.randomFloat(0.2, 1);
-      // 在外面增加一个框
-      this.project.shapeRenderer.renderRect(
-        new Rectangle(
-          this.project.renderer.transformWorld2View(node.rectangle.location),
-          node.rectangle.size.multiply(this.project.camera.currentScale),
-        ),
-        node.color,
-        borderColor,
-        Random.randomFloat(1, 10) * this.project.camera.currentScale,
-        node.getBorderRadius() * this.project.camera.currentScale,
-      );
     }
     // 用户不建议放大标签，所以这里注释掉了，但又有用户觉得这个也挺好，所以加个设置项
     if (Settings.enableTagTextNodesBigDisplay) {
@@ -155,7 +149,7 @@ export class TextNodeRenderer {
   private renderKeyboardTreeHint(node: TextNode): void {
     const direction = this.project.keyboardOnlyTreeEngine.getNodePreDirection(node);
     const rect = node.collisionBox.getRectangle();
-    const GAP = node.getFontSize() * 0.8;
+    const viewRect = this.project.renderer.transformWorld2View(rect);
 
     const tabColor = this.project.stageStyleManager.currentStyle.CollideBoxSelected.clone();
     tabColor.a = 0.8;
@@ -177,11 +171,10 @@ export class TextNodeRenderer {
     const tabKey = getKeyById("generateNodeTreeWithDeepMode");
     const backslashKey = getKeyById("generateNodeTreeWithBroadMode");
 
-    // 字体大小跟随节点字体大小
-    const nodeFontSize = node.getFontSize();
-    const titleFontSize = nodeFontSize * 0.5; // 标题稍小
-    const keyFontSizeActive = nodeFontSize; // 当前方向快捷键与节点字体一致
-    const keyFontSizeInactive = nodeFontSize * 0.7; // 非当前方向稍小
+    const titleFontSize = 14;
+    const keyFontSizeActive = 16;
+    const keyFontSizeInactive = 15;
+    const GAP = 28;
 
     // 用生长探测线（线段相交）检测是否有可连接目标，比点命中范围更大
     const connectTarget = this.project.keyboardOnlyTreeEngine.findConnectTargetByGrowthLine(node, direction);
@@ -196,8 +189,8 @@ export class TextNodeRenderer {
       this.project.renderer.transformWorld2View(growthLineStart),
       this.project.renderer.transformWorld2View(growthLineEnd),
       probeLineColor,
-      (hasConnectTarget ? 2 : 1.5) * this.project.camera.currentScale,
-      8 * this.project.camera.currentScale,
+      hasConnectTarget ? 2 : 1.5,
+      8,
     );
 
     // 有可连接目标时：渲染从当前节点边缘 → 目标节点对应边缘的预览连线
@@ -229,8 +222,8 @@ export class TextNodeRenderer {
         this.project.renderer.transformWorld2View(previewLineStart),
         this.project.renderer.transformWorld2View(previewLineEnd),
         previewLineColor,
-        1.5 * this.project.camera.currentScale,
-        8 * this.project.camera.currentScale,
+        1.5,
+        8,
       );
     }
 
@@ -250,21 +243,13 @@ export class TextNodeRenderer {
     // 编辑提示需要在向上提示的上方，间距 = 标题行 + 快捷键行 + 额外间隔，均随字体缩放
     const upBlockHeight = (titleFontSize + keyFontSizeInactive) * 1.5;
     const editModeGap = GAP + upBlockHeight;
-    const editModeBasePos = rect.topCenter.add(new Vector(0, -editModeGap));
-    const editModeViewPos = this.project.renderer.transformWorld2View(editModeBasePos);
+    const editModeViewPos = viewRect.topCenter.add(new Vector(0, -editModeGap));
     const editModeColor = hintColor;
 
     // 渲染标题（第一行）
     if (startEditTitle) {
-      const editModeTitlePos = editModeViewPos.subtract(
-        new Vector(0, keyFontSizeInactive * this.project.camera.currentScale),
-      );
-      this.project.textRenderer.renderTextFromCenter(
-        startEditTitle,
-        editModeTitlePos,
-        titleFontSize * this.project.camera.currentScale,
-        editModeColor,
-      );
+      const editModeTitlePos = editModeViewPos.subtract(new Vector(0, keyFontSizeInactive));
+      this.project.textRenderer.renderTextFromCenter(startEditTitle, editModeTitlePos, titleFontSize, editModeColor);
     }
     // 渲染快捷键（第二行）
     const doubleClickText = i18next.t("editModeHint.doubleClick", { ns: "common", defaultValue: "双击" });
@@ -273,324 +258,179 @@ export class TextNodeRenderer {
     this.project.textRenderer.renderTextFromCenter(
       editModeKeyText,
       editModeViewPos,
-      keyFontSizeInactive * this.project.camera.currentScale,
+      keyFontSizeInactive,
       editModeColor,
     );
 
     // 顶部提示：居中对齐，分两行
-    const upBasePos = rect.topCenter.add(new Vector(0, -GAP));
-    const upViewPos = this.project.renderer.transformWorld2View(upBasePos);
+    const upViewPos = viewRect.topCenter.add(new Vector(0, -GAP));
     if (direction === "up") {
       // 生长方向为上：根据是否有可连接实体决定显示内容
       if (hasConnectTarget) {
         // 有可连接实体：显示"Tab 连接节点"提示
         const connectTitle = i18next.t("connectExistingNode.title", { ns: "keyBinds", defaultValue: "连接节点" });
         const connectKey = tabKey;
-        const connectTitlePos = upViewPos.subtract(new Vector(0, keyFontSizeActive * this.project.camera.currentScale));
-        this.project.textRenderer.renderTextFromCenter(
-          connectTitle,
-          connectTitlePos,
-          titleFontSize * this.project.camera.currentScale,
-          tabColor,
-        );
-        this.project.textRenderer.renderTextFromCenter(
-          connectKey,
-          upViewPos,
-          keyFontSizeActive * this.project.camera.currentScale,
-          tabColor,
-        );
+        const connectTitlePos = upViewPos.subtract(new Vector(0, keyFontSizeActive));
+        this.project.textRenderer.renderTextFromCenter(connectTitle, connectTitlePos, titleFontSize, tabColor);
+        this.project.textRenderer.renderTextFromCenter(connectKey, upViewPos, keyFontSizeActive, tabColor);
       } else {
         // 无可连接实体：显示原有生长提示
         const upKey = `${tabKey}↑`;
         const upTitle = getKeyTitle("generateNodeTreeWithDeepMode");
         if (upTitle) {
-          const upTitlePos = upViewPos.subtract(new Vector(0, keyFontSizeActive * this.project.camera.currentScale));
-          this.project.textRenderer.renderTextFromCenter(
-            upTitle,
-            upTitlePos,
-            titleFontSize * this.project.camera.currentScale,
-            tabColor,
-          );
+          const upTitlePos = upViewPos.subtract(new Vector(0, keyFontSizeActive));
+          this.project.textRenderer.renderTextFromCenter(upTitle, upTitlePos, titleFontSize, tabColor);
         }
-        this.project.textRenderer.renderTextFromCenter(
-          upKey,
-          upViewPos,
-          keyFontSizeActive * this.project.camera.currentScale,
-          tabColor,
-        );
+        this.project.textRenderer.renderTextFromCenter(upKey, upViewPos, keyFontSizeActive, tabColor);
       }
     } else {
       // 非生长方向：显示方向切换快捷键
       const upKey = getKeyById("setNodeTreeDirectionUp");
       const upTitle = getKeyTitle("setNodeTreeDirectionUp");
       if (upTitle) {
-        const upTitlePos = upViewPos.subtract(new Vector(0, keyFontSizeInactive * this.project.camera.currentScale));
-        this.project.textRenderer.renderTextFromCenter(
-          upTitle,
-          upTitlePos,
-          titleFontSize * this.project.camera.currentScale,
-          hintColor,
-        );
+        const upTitlePos = upViewPos.subtract(new Vector(0, keyFontSizeInactive));
+        this.project.textRenderer.renderTextFromCenter(upTitle, upTitlePos, titleFontSize, hintColor);
       }
-      this.project.textRenderer.renderTextFromCenter(
-        upKey,
-        upViewPos,
-        keyFontSizeInactive * this.project.camera.currentScale,
-        hintColor,
-      );
+      this.project.textRenderer.renderTextFromCenter(upKey, upViewPos, keyFontSizeInactive, hintColor);
     }
 
     // 底部提示：居中对齐，分两行
-    const downBasePos = rect.bottomCenter.add(new Vector(0, GAP));
-    const downViewPos = this.project.renderer.transformWorld2View(downBasePos);
+    const downViewPos = viewRect.bottomCenter.add(new Vector(0, GAP));
     if (direction === "down") {
       // 生长方向为下：根据是否有可连接实体决定显示内容
       if (hasConnectTarget) {
         // 有可连接实体：显示"Tab 连接节点"提示
         const connectTitle = i18next.t("connectExistingNode.title", { ns: "keyBinds", defaultValue: "连接节点" });
-        this.project.textRenderer.renderTextFromCenter(
-          connectTitle,
-          downViewPos,
-          titleFontSize * this.project.camera.currentScale,
-          tabColor,
-        );
-        const connectKeyPos = downViewPos.add(new Vector(0, titleFontSize * this.project.camera.currentScale));
-        this.project.textRenderer.renderTextFromCenter(
-          tabKey,
-          connectKeyPos,
-          keyFontSizeActive * this.project.camera.currentScale,
-          tabColor,
-        );
+        this.project.textRenderer.renderTextFromCenter(connectTitle, downViewPos, titleFontSize, tabColor);
+        const connectKeyPos = downViewPos.add(new Vector(0, titleFontSize));
+        this.project.textRenderer.renderTextFromCenter(tabKey, connectKeyPos, keyFontSizeActive, tabColor);
       } else {
         // 无可连接实体：显示原有生长提示
         const downKey = `${tabKey}↓`;
         const downTitle = getKeyTitle("generateNodeTreeWithDeepMode");
         if (downTitle) {
-          this.project.textRenderer.renderTextFromCenter(
-            downTitle,
-            downViewPos,
-            titleFontSize * this.project.camera.currentScale,
-            tabColor,
-          );
+          this.project.textRenderer.renderTextFromCenter(downTitle, downViewPos, titleFontSize, tabColor);
         }
-        const downKeyPos = downViewPos.add(new Vector(0, titleFontSize * this.project.camera.currentScale));
-        this.project.textRenderer.renderTextFromCenter(
-          downKey,
-          downKeyPos,
-          keyFontSizeActive * this.project.camera.currentScale,
-          tabColor,
-        );
+        const downKeyPos = downViewPos.add(new Vector(0, titleFontSize));
+        this.project.textRenderer.renderTextFromCenter(downKey, downKeyPos, keyFontSizeActive, tabColor);
       }
     } else {
       // 非生长方向：显示方向切换快捷键
       const downKey = getKeyById("setNodeTreeDirectionDown");
       const downTitle = getKeyTitle("setNodeTreeDirectionDown");
       if (downTitle) {
-        this.project.textRenderer.renderTextFromCenter(
-          downTitle,
-          downViewPos,
-          titleFontSize * this.project.camera.currentScale,
-          hintColor,
-        );
+        this.project.textRenderer.renderTextFromCenter(downTitle, downViewPos, titleFontSize, hintColor);
       }
-      const downKeyPos = downViewPos.add(new Vector(0, titleFontSize * this.project.camera.currentScale));
-      this.project.textRenderer.renderTextFromCenter(
-        downKey,
-        downKeyPos,
-        keyFontSizeInactive * this.project.camera.currentScale,
-        hintColor,
-      );
+      const downKeyPos = downViewPos.add(new Vector(0, titleFontSize));
+      this.project.textRenderer.renderTextFromCenter(downKey, downKeyPos, keyFontSizeInactive, hintColor);
     }
 
     // 左侧提示：文字右侧紧贴节点左侧，分两行
-    const leftBasePos = rect.leftCenter.add(new Vector(-GAP, 0));
-    const leftViewPos = this.project.renderer.transformWorld2View(leftBasePos);
+    const leftViewPos = viewRect.leftCenter.add(new Vector(-GAP, 0));
     if (direction === "left") {
       // 生长方向为左：根据是否有可连接实体决定显示内容
       if (hasConnectTarget) {
         // 有可连接实体：显示"Tab 连接节点"提示
         const connectTitle = i18next.t("connectExistingNode.title", { ns: "keyBinds", defaultValue: "连接节点" });
-        const connectTitleSize = getTextSize(connectTitle, titleFontSize * this.project.camera.currentScale);
-        const connectKeySize = getTextSize(tabKey, keyFontSizeActive * this.project.camera.currentScale);
+        const connectTitleSize = getTextSize(connectTitle, titleFontSize);
+        const connectKeySize = getTextSize(tabKey, keyFontSizeActive);
         const connectTitlePos = leftViewPos.subtract(
           new Vector(connectTitleSize.x, connectKeySize.y / 2 + connectTitleSize.y),
         );
-        this.project.textRenderer.renderText(
-          connectTitle,
-          connectTitlePos,
-          titleFontSize * this.project.camera.currentScale,
-          tabColor,
-        );
+        this.project.textRenderer.renderText(connectTitle, connectTitlePos, titleFontSize, tabColor);
         const connectKeyPos = leftViewPos.subtract(new Vector(connectKeySize.x, connectKeySize.y / 2));
-        this.project.textRenderer.renderText(
-          tabKey,
-          connectKeyPos,
-          keyFontSizeActive * this.project.camera.currentScale,
-          tabColor,
-        );
+        this.project.textRenderer.renderText(tabKey, connectKeyPos, keyFontSizeActive, tabColor);
       } else {
         // 无可连接实体：显示原有生长提示
         const leftKey = `${tabKey}←`;
         const leftTitle = getKeyTitle("generateNodeTreeWithDeepMode");
-        const leftKeySize = getTextSize(leftKey, keyFontSizeActive * this.project.camera.currentScale);
-        const leftTitleSize = leftTitle
-          ? getTextSize(leftTitle, titleFontSize * this.project.camera.currentScale)
-          : { x: 0, y: 0 };
+        const leftKeySize = getTextSize(leftKey, keyFontSizeActive);
+        const leftTitleSize = leftTitle ? getTextSize(leftTitle, titleFontSize) : { x: 0, y: 0 };
         if (leftTitle) {
           const leftTitlePos = leftViewPos.subtract(new Vector(leftTitleSize.x, leftKeySize.y / 2 + leftTitleSize.y));
-          this.project.textRenderer.renderText(
-            leftTitle,
-            leftTitlePos,
-            titleFontSize * this.project.camera.currentScale,
-            tabColor,
-          );
+          this.project.textRenderer.renderText(leftTitle, leftTitlePos, titleFontSize, tabColor);
         }
         const leftKeyPos = leftViewPos.subtract(new Vector(leftKeySize.x, leftKeySize.y / 2));
-        this.project.textRenderer.renderText(
-          leftKey,
-          leftKeyPos,
-          keyFontSizeActive * this.project.camera.currentScale,
-          tabColor,
-        );
+        this.project.textRenderer.renderText(leftKey, leftKeyPos, keyFontSizeActive, tabColor);
       }
     } else {
       // 非生长方向：显示方向切换快捷键
       const leftKey = getKeyById("setNodeTreeDirectionLeft");
       const leftTitle = getKeyTitle("setNodeTreeDirectionLeft");
-      const leftKeySize = getTextSize(leftKey, keyFontSizeInactive * this.project.camera.currentScale);
-      const leftTitleSize = leftTitle
-        ? getTextSize(leftTitle, titleFontSize * this.project.camera.currentScale)
-        : { x: 0, y: 0 };
+      const leftKeySize = getTextSize(leftKey, keyFontSizeInactive);
+      const leftTitleSize = leftTitle ? getTextSize(leftTitle, titleFontSize) : { x: 0, y: 0 };
       if (leftTitle) {
         const leftTitlePos = leftViewPos.subtract(new Vector(leftTitleSize.x, leftKeySize.y / 2 + leftTitleSize.y));
-        this.project.textRenderer.renderText(
-          leftTitle,
-          leftTitlePos,
-          titleFontSize * this.project.camera.currentScale,
-          hintColor,
-        );
+        this.project.textRenderer.renderText(leftTitle, leftTitlePos, titleFontSize, hintColor);
       }
       const leftKeyPos = leftViewPos.subtract(new Vector(leftKeySize.x, leftKeySize.y / 2));
-      this.project.textRenderer.renderText(
-        leftKey,
-        leftKeyPos,
-        keyFontSizeInactive * this.project.camera.currentScale,
-        hintColor,
-      );
+      this.project.textRenderer.renderText(leftKey, leftKeyPos, keyFontSizeInactive, hintColor);
     }
 
     // 右侧提示：文字左侧紧贴节点右侧，分两行
-    const rightBasePos = rect.rightCenter.add(new Vector(GAP, 0));
-    const rightViewPos = this.project.renderer.transformWorld2View(rightBasePos);
+    const rightViewPos = viewRect.rightCenter.add(new Vector(GAP, 0));
     if (direction === "right") {
       // 生长方向为右：根据是否有可连接实体决定显示内容
       if (hasConnectTarget) {
         // 有可连接实体：显示"Tab 连接节点"提示
         const connectTitle = i18next.t("connectExistingNode.title", { ns: "keyBinds", defaultValue: "连接节点" });
-        const connectTitleSize = getTextSize(connectTitle, titleFontSize * this.project.camera.currentScale);
-        const connectKeySize = getTextSize(tabKey, keyFontSizeActive * this.project.camera.currentScale);
+        const connectTitleSize = getTextSize(connectTitle, titleFontSize);
+        const connectKeySize = getTextSize(tabKey, keyFontSizeActive);
         const connectTitlePos = rightViewPos.subtract(new Vector(0, connectKeySize.y / 2 + connectTitleSize.y));
-        this.project.textRenderer.renderText(
-          connectTitle,
-          connectTitlePos,
-          titleFontSize * this.project.camera.currentScale,
-          tabColor,
-        );
+        this.project.textRenderer.renderText(connectTitle, connectTitlePos, titleFontSize, tabColor);
         const connectKeyPos = rightViewPos.subtract(new Vector(0, connectKeySize.y / 2));
-        this.project.textRenderer.renderText(
-          tabKey,
-          connectKeyPos,
-          keyFontSizeActive * this.project.camera.currentScale,
-          tabColor,
-        );
+        this.project.textRenderer.renderText(tabKey, connectKeyPos, keyFontSizeActive, tabColor);
       } else {
         // 无可连接实体：显示原有生长提示
         const rightKey = `${tabKey}→`;
         const rightTitle = getKeyTitle("generateNodeTreeWithDeepMode");
-        const rightKeySize = getTextSize(rightKey, keyFontSizeActive * this.project.camera.currentScale);
-        const rightTitleSize = rightTitle
-          ? getTextSize(rightTitle, titleFontSize * this.project.camera.currentScale)
-          : { x: 0, y: 0 };
+        const rightKeySize = getTextSize(rightKey, keyFontSizeActive);
+        const rightTitleSize = rightTitle ? getTextSize(rightTitle, titleFontSize) : { x: 0, y: 0 };
         if (rightTitle) {
           const rightTitlePos = rightViewPos.subtract(new Vector(0, rightKeySize.y / 2 + rightTitleSize.y));
-          this.project.textRenderer.renderText(
-            rightTitle,
-            rightTitlePos,
-            titleFontSize * this.project.camera.currentScale,
-            tabColor,
-          );
+          this.project.textRenderer.renderText(rightTitle, rightTitlePos, titleFontSize, tabColor);
         }
         const rightKeyPos = rightViewPos.subtract(new Vector(0, rightKeySize.y / 2));
-        this.project.textRenderer.renderText(
-          rightKey,
-          rightKeyPos,
-          keyFontSizeActive * this.project.camera.currentScale,
-          tabColor,
-        );
+        this.project.textRenderer.renderText(rightKey, rightKeyPos, keyFontSizeActive, tabColor);
       }
     } else {
       // 非生长方向：显示方向切换快捷键
       const rightKey = getKeyById("setNodeTreeDirectionRight");
       const rightTitle = getKeyTitle("setNodeTreeDirectionRight");
-      const rightKeySize = getTextSize(rightKey, keyFontSizeInactive * this.project.camera.currentScale);
-      const rightTitleSize = rightTitle
-        ? getTextSize(rightTitle, titleFontSize * this.project.camera.currentScale)
-        : { x: 0, y: 0 };
+      const rightKeySize = getTextSize(rightKey, keyFontSizeInactive);
+      const rightTitleSize = rightTitle ? getTextSize(rightTitle, titleFontSize) : { x: 0, y: 0 };
       if (rightTitle) {
         const rightTitlePos = rightViewPos.subtract(new Vector(0, rightKeySize.y / 2 + rightTitleSize.y));
-        this.project.textRenderer.renderText(
-          rightTitle,
-          rightTitlePos,
-          titleFontSize * this.project.camera.currentScale,
-          hintColor,
-        );
+        this.project.textRenderer.renderText(rightTitle, rightTitlePos, titleFontSize, hintColor);
       }
       const rightKeyPos = rightViewPos.subtract(new Vector(0, rightKeySize.y / 2));
-      this.project.textRenderer.renderText(
-        rightKey,
-        rightKeyPos,
-        keyFontSizeInactive * this.project.camera.currentScale,
-        hintColor,
-      );
+      this.project.textRenderer.renderText(rightKey, rightKeyPos, keyFontSizeInactive, hintColor);
     }
 
     // 反斜杠（\）广度生长：渲染在节点的左下角，远离四个方向提示
     const parents = this.project.graphMethods.nodeParentArray(node);
     if (parents.length === 1) {
       // 将提示渲染在节点左下角，间距较小以贴近节点
-      const CORNER_GAP_X = 15;
-      const CORNER_GAP_Y = 15;
+      const CORNER_GAP_X = 28;
+      const CORNER_GAP_Y = 28;
       // 渲染在节点左下角
-      const previewLocation = rect.leftBottom.add(new Vector(-CORNER_GAP_X, CORNER_GAP_Y));
-      const previewViewPos = this.project.renderer.transformWorld2View(previewLocation);
+      const previewViewPos = viewRect.leftBottom.add(new Vector(-CORNER_GAP_X, CORNER_GAP_Y));
 
       // 获取反斜杠快捷键的标题
       const backslashTitle = getKeyTitle("generateNodeTreeWithBroadMode");
-      const backslashKeySize = getTextSize(backslashKey, keyFontSizeInactive * this.project.camera.currentScale);
-      const backslashTitleSize = backslashTitle
-        ? getTextSize(backslashTitle, titleFontSize * this.project.camera.currentScale)
-        : { x: 0, y: 0 };
+      const backslashKeySize = getTextSize(backslashKey, keyFontSizeInactive);
+      const backslashTitleSize = backslashTitle ? getTextSize(backslashTitle, titleFontSize) : { x: 0, y: 0 };
 
       // 渲染标题（第一行）
       if (backslashTitle) {
         const backslashTitlePos = previewViewPos.subtract(
           new Vector(backslashTitleSize.x, backslashKeySize.y / 2 + backslashTitleSize.y),
         );
-        this.project.textRenderer.renderText(
-          backslashTitle,
-          backslashTitlePos,
-          titleFontSize * this.project.camera.currentScale,
-          hintColor,
-        );
+        this.project.textRenderer.renderText(backslashTitle, backslashTitlePos, titleFontSize, hintColor);
       }
       // 渲染快捷键（第二行）
       const backslashKeyPos = previewViewPos.subtract(new Vector(backslashKeySize.x, backslashKeySize.y / 2));
-      this.project.textRenderer.renderText(
-        backslashKey,
-        backslashKeyPos,
-        keyFontSizeInactive * this.project.camera.currentScale,
-        hintColor,
-      );
+      this.project.textRenderer.renderText(backslashKey, backslashKeyPos, keyFontSizeInactive, hintColor);
     }
   }
 
@@ -681,14 +521,16 @@ export class TextNodeRenderer {
         const exitEditTitle = i18next.t("editModeHint.exitEdit", { ns: "common", defaultValue: "退出编辑模式" });
         const orText = i18next.t("editModeHint.or", { ns: "common", defaultValue: "或" });
 
-        const titleFontSize = 10;
-        const keyFontSize = 12;
+        const titleFontSize = 14;
+        const keyFontSize = 16;
+        const topCenterView = this.project.renderer.transformWorld2View(node.rectangle.topCenter);
+        const bottomCenterView = this.project.renderer.transformWorld2View(node.rectangle.bottomCenter);
 
         // 顶部显示"正在编辑模式"
         this.project.textRenderer.renderTextFromCenter(
           editingModeTitle,
-          this.project.renderer.transformWorld2View(node.rectangle.topCenter.add(new Vector(0, -15))),
-          titleFontSize * this.project.camera.currentScale,
+          topCenterView.add(new Vector(0, -(keyFontSize + 20))),
+          titleFontSize,
           titleColor,
         );
 
@@ -696,8 +538,8 @@ export class TextNodeRenderer {
         const lineBreakText = `${lineBreakKey} ${lineBreakTitle}`;
         this.project.textRenderer.renderTextFromCenter(
           lineBreakText,
-          this.project.renderer.transformWorld2View(node.rectangle.bottomCenter.add(new Vector(0, 20))),
-          keyFontSize * this.project.camera.currentScale,
+          bottomCenterView.add(new Vector(0, keyFontSize + 20)),
+          keyFontSize,
           hintColor,
         );
 
@@ -705,8 +547,8 @@ export class TextNodeRenderer {
         const exitEditText = `Esc ${orText} ${exitEditKey} ${exitEditTitle}`;
         this.project.textRenderer.renderTextFromCenter(
           exitEditText,
-          this.project.renderer.transformWorld2View(node.rectangle.bottomCenter.add(new Vector(0, 35))),
-          keyFontSize * this.project.camera.currentScale,
+          bottomCenterView.add(new Vector(0, keyFontSize * 2 + 30)),
+          keyFontSize,
           hintColor,
         );
       }

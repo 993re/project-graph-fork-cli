@@ -213,6 +213,11 @@ settings:
     description: |
       控制是否在界面右侧显示快捷操作栏（快捷设置栏）。
       快捷设置栏可以让您快速切换常用设置项的开关状态。
+  showRecentFilesThumbnails:
+    title: 最近文件面板显示缩略图
+    description: |
+      控制“最近打开的文件”面板中是否显示工程文件缩略图。
+      关闭后可减少界面干扰。
   autoAdjustLineEndpointsByMouseTrack:
     title: 根据鼠标拖动轨迹自动调整生成连线的端点位置
     description: |
@@ -288,6 +293,11 @@ settings:
     description: |
       选中文本节点时，在节点四周显示 tab/W W/S S/A A/D D 等键盘树形生长方向提示。
       关闭后不再渲染这些提示文字。
+  colorPanelMouseEnterPreview:
+    title: 鼠标划过色盘时立即预览颜色
+    description: |
+      开启后，鼠标在右键菜单色盘上悬浮时会立即将颜色应用到已选中的元素上，松开后可继续调整。
+      关闭后需要单击色块才能更改颜色。
   newNodeScaleByCamera:
     title: 新建文本节点时，根据视野缩放等级自动设置节点大小
     description: |
@@ -1930,6 +1940,16 @@ keyBinds:
     title: 设置终点连接位置为右方
   setSelectedEdgeTargetConnectLocationDown:
     title: 设置终点连接位置为下方
+  setSelectedEdgeToRight:
+    title: 设置连线向右
+  setSelectedEdgeToLeft:
+    title: 设置连线向左
+  setSelectedEdgeToUp:
+    title: 设置连线向上
+  setSelectedEdgeToDown:
+    title: 设置连线向下
+  setSelectedEdgeToCenter:
+    title: 设置连线向中心
   setMTUEdgeArrowOuter:
     title: 设置多端点连线箭头朝外
   setMTUEdgeArrowInner:
